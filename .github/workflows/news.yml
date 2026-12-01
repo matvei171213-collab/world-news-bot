@@ -1,0 +1,33 @@
+name: News Bot
+
+on:
+  schedule:
+    - cron: "17 * * * *"    # каждый час в :17
+  workflow_dispatch:         # кнопка ручного запуска
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-bot
+
+jobs:
+  post-news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests feedparser deep-translator
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python bot.py
+      - name: Save memory
+        run: |
+          git config user.name "news-bot"
+          git config user.email "actions@github.com"
+          git add posted.json
+          git diff --staged --quiet || (git commit -m "bot: memory" && git push)
