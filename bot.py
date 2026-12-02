@@ -7,16 +7,9 @@ BOT_TOKEN = os.environ["BOT_TOKEN"]
 CHAT_ID   = os.environ["CHAT_ID"]
 
 FEEDS = [
-    # 🎮 Игровые новости
-    "https://feeds.feedburner.com/ign/all",        # IGN
-    "https://www.polygon.com/rss/index.xml",       # Polygon
-    "https://www.pcgamer.com/rss/",                # PC Gamer
-    "https://www.eurogamer.net/feed",              # Eurogamer
     # 📹 Ютуберы и стримеры
     "https://www.tubefilter.com/feed/",            # Tubefilter
     "https://www.dexerto.com/feed/",               # Dexerto
-    # 🧱 Roblox
-    "https://blog.roblox.com/feed/",               # официальный блог Roblox
 ]
 
 STATE_FILE    = "posted.json"
