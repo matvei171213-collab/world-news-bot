@@ -60,7 +60,10 @@ def get_image(e):
     for enc in e.get("enclosures") or []:
         if str(enc.get("type", "")).startswith("image"):
             return enc.get("href") or enc.get("url")
-    m = re.search(r'<img[^>]+src=[\'"]([^\'"]+)', e.get("summary", "") or "")
+    body = e.get("summary", "") or ""
+    for c in e.get("content") or []:
+        body += c.get("value", "") or ""
+    m = re.search(r'<img[^>]+src=[\'"]([^\'"]+)', body)
     return m.group(1) if m else None
 
 def to_ru(text):
