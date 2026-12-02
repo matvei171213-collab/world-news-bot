@@ -7,9 +7,9 @@ BOT_TOKEN = os.environ["BOT_TOKEN"]
 CHAT_ID   = os.environ["CHAT_ID"]      # @имя_канала или -100xxxxxxxxxx
 
 FEEDS = [
-    "https://feeds.bbci.co.uk/news/world/rss.xml",
-    "https://www.theguardian.com/world/rss",
-    "https://www.aljazeera.com/xml/rss/all.xml",
+    # 📹 Ютуберы, стримеры, драма
+    "https://www.tubefilter.com/feed/",            # Tubefilter — новости YouTube-индустрии
+    "https://www.dexerto.com/feed/",               # Dexerto — стримеры, ютуберы, киберспорт
 ]
 
 STATE_FILE    = "posted.json"   # память: что уже опубликовано
