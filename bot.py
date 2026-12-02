@@ -4,19 +4,26 @@ import feedparser
 from deep_translator import GoogleTranslator, MyMemoryTranslator
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
-CHAT_ID   = os.environ["CHAT_ID"]      # @имя_канала или -100xxxxxxxxxx
+CHAT_ID   = os.environ["CHAT_ID"]
 
 FEEDS = [
-    # 📹 Ютуберы, стримеры, драма
-    "https://www.tubefilter.com/feed/",            # Tubefilter — новости YouTube-индустрии
-    "https://www.dexerto.com/feed/",               # Dexerto — стримеры, ютуберы, киберспорт
+    # 🎮 Игровые новости
+    "https://feeds.feedburner.com/ign/all",        # IGN
+    "https://www.polygon.com/rss/index.xml",       # Polygon
+    "https://www.pcgamer.com/rss/",                # PC Gamer
+    "https://www.eurogamer.net/feed",              # Eurogamer
+    # 📹 Ютуберы и стримеры
+    "https://www.tubefilter.com/feed/",            # Tubefilter
+    "https://www.dexerto.com/feed/",               # Dexerto
+    # 🧱 Roblox
+    "https://blog.roblox.com/feed/",               # официальный блог Roblox
 ]
 
-STATE_FILE    = "posted.json"   # память: что уже опубликовано
-MAX_POSTS     = 3               # максимум постов за один запуск
-FRESH_HOURS   = 3               # брать новости не старше N часов
-SUMMARY_LEN   = 280             # длина описания на каждом языке
-CAPTION_LIMIT = 1000            # лимит подписи к фото в Telegram — 1024, с запасом
+STATE_FILE    = "posted.json"
+MAX_POSTS     = 3               # максимум новостных постов за запуск
+FRESH_HOURS   = 8               # окно свежести (перекрывает задержки GitHub)
+SUMMARY_LEN   = 280
+CAPTION_LIMIT = 1000
 UA = {"User-Agent": "Mozilla/5.0 (news-bot)"}
 
 def clean(text):
@@ -77,7 +84,7 @@ def to_ru(text):
                 return res
         except Exception:
             continue
-    return ""   # перевод не удался — опубликуем только EN
+    return ""
 
 def build_post(en_title, en_sum, ru_title, ru_sum, link):
     en = "🇬🇧 EN: " + en_title + ("\n" + en_sum if en_sum else "")
@@ -110,7 +117,47 @@ def publish(text, image_url):
         print("sendMessage error:", res)
     return bool(res.get("ok"))
 
+def send_text(text):
+    # Telegram: максимум 4096 символов на сообщение — длинные режем на части
+    ok = True
+    for i in range(0, len(text), 4000):
+        res = tg_call("sendMessage", data={"chat_id": CHAT_ID, "text": text[i:i+4000]})
+        ok = ok and bool(res.get("ok"))
+        if not res.get("ok"):
+            print("sendMessage error:", res)
+    return ok
+
+def manual_post(text, image_url):
+    text = text.replace("\\n", "\n")   # \n в поле ввода -> настоящий перенос строки
+    if image_url:
+        try:
+            img = requests.get(image_url, headers=UA, timeout=25)
+            if img.status_code == 200 and img.content:
+                if len(text) <= CAPTION_LIMIT:
+                    res = tg_call("sendPhoto",
+                                  data={"chat_id": CHAT_ID, "caption": text},
+                                  files={"photo": ("img.jpg", img.content)})
+                    if res.get("ok"):
+                        return True
+                    print("sendPhoto error:", res)
+                else:
+                    res = tg_call("sendPhoto", data={"chat_id": CHAT_ID},
+                                  files={"photo": ("img.jpg", img.content)})
+                    if res.get("ok"):
+                        return send_text(text)
+        except Exception as ex:
+            print("image error:", ex)
+    return send_text(text)
+
 def main():
+    # Ручной режим: если задано MESSAGE — отправляем его и выходим
+    msg = os.environ.get("MESSAGE", "").strip()
+    if msg:
+        ok = manual_post(msg, os.environ.get("IMAGE_URL", "").strip())
+        print("MANUAL POST:", "OK" if ok else "FAIL")
+        return
+
+    # Обычный новостной режим
     seen = load_seen()
     now = time.time()
     fresh = []
